@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interactive DFS Algorithm Walkthrough</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        background-color: #f5f5f4; /* Warm Neutral: Stone 100 */
+      }
+      .glass-panel {
+        background-color: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .code-highlight {
+        background-color: #fef9c3; /* Yellow 100 */
+        transition: background-color 0.3s ease-in-out;
+        border-left: 3px solid #facc15; /* Yellow 400 */
+      }
+      .node {
+        transition: background-color 0.4s ease, border-color 0.4s ease,
+          color 0.4s ease;
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1),
+          0 2px 4px -2px rgb(0 0 0 / 0.1);
+      }
+      .node-unexplored {
+        background-color: #e7e5e4;
+        border-color: #a8a29e;
+        color: #44403c;
+      }
+      .node-searching {
+        background-color: #fde68a;
+        border-color: #facc15;
+        color: #78350f;
+      }
+      .node-path_found {
+        background-color: #d8b4fe;
+        border-color: #c084fc;
+        color: #581c87;
+      }
+      .node-exhausted {
+        background-color: #93c5fd;
+        border-color: #60a5fa;
+        color: #1e3a8a;
+      }
+      .node-key_found {
+        background-color: #6ee7b7;
+        border-color: #34d399;
+        color: #047857;
+      }
+
+      .edge {
+        background-color: #d6d3d1; /* Stone 300 */
+        height: 2px;
+        position: absolute;
+        transform-origin: 0 0;
+      }
+      .adj-highlight {
+        background-color: #fffbeb; /* Yellow 50 */
+        border-left: 3px solid #facc15; /* Yellow 400 */
+      }
+    </style>
+  </head>
+  <body class="text-stone-800 antialiased">
+    <div id="app" class="min-h-screen p-4 sm:p-6 lg:p-8">
+      <main class="max-w-7xl mx-auto space-y-8">
+        <header class="text-center">
+          <h1 class="text-3xl sm:text-4xl font-bold text-stone-900">
+            Interactive DFS: The House Analogy
+          </h1>
+          <p class="mt-2 text-lg text-stone-600">
+            See how the Depth-First Search algorithm explores a graph, explained
+            step-by-step.
+          </p>
+        </header>
+
+        <section
+          id="algorithm-explanation"
+          class="glass-panel rounded-xl p-4 sm:p-8 space-y-4 shadow-lg"
+        >
+          <h2 class="text-2xl font-bold text-stone-900">
+            The Core Mechanism of Depth-First Search (DFS)
+          </h2>
+          <p class="text-stone-700">
+            The Depth-First Search (DFS) algorithm is a fundamental way to
+            navigate a graph. It employs a singular, persistent approach:
+            <strong
+              >go as deep as possible down one path before trying any
+              other.</strong
+            >
+            This interactive demo models the process as a person searching a
+            mansion for a hidden key.
+          </p>
+
+          <h3 class="text-xl font-semibold text-stone-800 pt-2">
+            The Recursion Stack: Your Trail of Breadcrumbs
+          </h3>
+          <p class="text-sm text-stone-600">
+            DFS relies on the <strong>recursion stack</strong>—the sequence of
+            rooms you walked through to get to your current location. When you
+            enter a new room, that room is placed onto the stack (a function
+            call). When you hit a dead end, the room is removed from the stack
+            (backtracking to the previous room).
+          </p>
+
+          <h3 class="text-xl font-semibold text-stone-800 pt-2">
+            State Mapping: What the Colors Mean
+          </h3>
+          <div class="overflow-x-auto">
+            <table
+              class="w-full text-left text-sm text-stone-700 rounded-lg overflow-hidden"
+            >
+              <thead class="text-xs text-stone-900 uppercase bg-stone-200/50">
+                <tr>
+                  <th scope="col" class="px-3 py-2">Analogy Term</th>
+                  <th scope="col" class="px-3 py-2">Visualizer Color</th>
+                  <th scope="col" class="px-3 py-2">Code Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="bg-white border-b hover:bg-stone-50">
+                  <td class="px-3 py-2 font-medium">Unexplored</td>
+                  <td class="px-3 py-2 text-stone-600">Grey</td>
+                  <td class="px-3 py-2">Default initial state.</td>
+                </tr>
+                <tr class="bg-white border-b hover:bg-stone-50">
+                  <td class="px-3 py-2 font-medium">Searching</td>
+                  <td class="px-3 py-2 text-amber-600">Yellow</td>
+                  <td class="px-3 py-2">
+                    Currently in this room, function is active (Pre-order step).
+                  </td>
+                </tr>
+                <tr class="bg-white border-b hover:bg-stone-50">
+                  <td class="px-3 py-2 font-medium">Path Found</td>
+                  <td class="px-3 py-2 text-purple-600">Purple</td>
+                  <td class="px-3 py-2">
+                    A success signal was received; this room was on the winning
+                    route and exited early.
+                  </td>
+                </tr>
+                <tr class="bg-white border-b hover:bg-stone-50">
+                  <td class="px-3 py-2 font-medium">Exhausted</td>
+                  <td class="px-3 py-2 text-blue-600">Blue</td>
+                  <td class="px-3 py-2">
+                    Fully searched this room and its entire branch (Post-order
+                    step for dead ends).
+                  </td>
+                </tr>
+                <tr class="bg-white hover:bg-stone-50">
+                  <td class="px-3 py-2 font-medium">Key Found</td>
+                  <td class="px-3 py-2 text-emerald-600">Green</td>
+                  <td class="px-3 py-2">
+                    The ultimate destination room, where the key was located.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <section id="visualization-panel" class="space-y-4">
+            <div class="glass-panel rounded-xl p-4 sm:p-6 shadow-lg">
+              <div
+                class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+              >
+                <div>
+                  <h2 class="text-xl font-bold text-stone-900">
+                    The Mansion Map
+                  </h2>
+                  <p class="text-sm text-stone-600">
+                    Each room is a node the algorithm will visit.
+                  </p>
+                </div>
+                <div
+                  class="flex flex-col sm:flex-row gap-2 items-end sm:items-center"
+                >
+                  <div class="flex items-center gap-2">
+                    <label
+                      for="keyLocationInput"
+                      class="text-sm font-medium text-stone-700 whitespace-nowrap"
+                      >Key is in:</label
+                    >
+                    <select
+                      id="keyLocationInput"
+                      class="border border-stone-300 rounded-lg p-1 text-sm bg-white focus:ring-amber-500 focus:border-amber-500"
+                    ></select>
+                  </div>
+                  <div class="flex gap-2">
+                    <button
+                      id="startButton"
+                      class="bg-amber-500 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-amber-600 transition-colors disabled:bg-stone-400 disabled:cursor-not-allowed"
+                    >
+                      Start Search
+                    </button>
+                    <button
+                      id="resetButton"
+                      class="bg-stone-500 text-white font-bold py-2 px-4 rounded-lg shadow-md hover:bg-stone-600 transition-colors disabled:bg-stone-400 disabled:cursor-not-allowed"
+                      disabled
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                id="graph-container"
+                class="relative w-full h-[500px] mt-6 bg-stone-50 rounded-lg border border-stone-200"
+              ></div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 sm:p-6 shadow-lg">
+              <h3 class="font-bold text-stone-900 mb-2">Legend</h3>
+              <div
+                id="legend-container"
+                class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4 text-sm"
+              ></div>
+            </div>
+          </section>
+
+          <section id="explanation-panel" class="space-y-4">
+            <div class="glass-panel rounded-xl p-4 sm:p-6 shadow-lg">
+              <h2 class="text-xl font-bold text-stone-900 mb-2">
+                Adjacency List (The Searcher's Map)
+              </h2>
+              <p class="text-sm text-stone-600 mb-3">
+                This table shows the connections (neighbors) for every room. DFS
+                follows this list order when deciding where to go deep next.
+              </p>
+              <div
+                id="adj-list-container"
+                class="h-48 bg-white/50 rounded-lg p-3 text-sm text-stone-700 overflow-y-auto border border-stone-200 space-y-1"
+              ></div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 sm:p-6 shadow-lg">
+              <h2 class="text-xl font-bold text-stone-900 mb-2">Path Found</h2>
+              <div
+                id="final-path-container"
+                class="h-10 bg-white/50 rounded-lg p-3 text-sm text-stone-700 flex items-center border border-stone-200"
+              >
+                <p id="final-path-output" class="text-stone-500">
+                  The successful path will appear here as the search completes.
+                </p>
+              </div>
+            </div>
+            <div class="glass-panel rounded-xl p-4 sm:p-6 shadow-lg">
+              <h2 class="text-xl font-bold text-stone-900 mb-2">Live Log</h2>
+              <div
+                id="log"
+                class="h-48 bg-white/50 rounded-lg p-3 text-sm text-stone-700 overflow-y-auto flex flex-col-reverse gap-2 border border-stone-200"
+              >
+                <p class="text-stone-500">Simulation log will appear here...</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const App = {
+        // Node data structure (room IDs and visual positions)
+        nodesData: [
+          { id: "Entrance", text: "Entrance", top: "5%", left: "50%" },
+          { id: "Library", text: "Library", top: "30%", left: "30%" },
+          { id: "Dining", text: "Dining", top: "30%", left: "70%" },
+          { id: "Study", text: "Study", top: "75%", left: "10%" },
+          { id: "Kitchen", text: "Kitchen", top: "55%", left: "50%" },
+          { id: "Pantry", text: "Pantry", top: "85%", left: "50%" },
+          { id: "Ballroom", text: "Ballroom", top: "75%", left: "90%" },
+        ],
+
+        // Edges list defining connectivity and priority (e.g., Library checked before Dining)
+        edgesData: [
+          ["Entrance", "Library"],
+          ["Entrance", "Dining"],
+          ["Library", "Study"],
+          ["Library", "Kitchen"],
+          ["Kitchen", "Pantry"],
+          ["Dining", "Kitchen"],
+          ["Dining", "Ballroom"],
+        ],
+
+        keyLocation: "Pantry",
+        startNode: "Entrance",
+
+        state: {
+          isRunning: false,
+          globalKeyFound: false,
+          nodeStatus: {},
+          roomsSearched: new Set(),
+          adjacencyList: {},
+          // NEW STATE VARIABLE: To store the successful path in order (Start -> Key)
+          finalPathNodes: [],
+        },
+
+        elements: {
+          graphContainer: document.getElementById("graph-container"),
+          log: document.getElementById("log"),
+          startButton: document.getElementById("startButton"),
+          resetButton: document.getElementById("resetButton"),
+          legendContainer: document.getElementById("legend-container"),
+          adjListContainer: document.getElementById("adj-list-container"),
+          finalPathOutput: document.getElementById("final-path-output"),
+          finalPathContainer: document.getElementById("final-path-container"),
+          keyLocationInput: document.getElementById("keyLocationInput"),
+        },
+
+        config: {
+          pauseDuration: 700,
+          shortPauseDuration: 350,
+          nodeStates: {
+            UNEXPLORED: { colorClass: "node-unexplored", text: "Unexplored" },
+            SEARCHING: { colorClass: "node-searching", text: "Searching" },
+            PATH_FOUND: { colorClass: "node-path_found", text: "Path to Key" },
+            EXHAUSTED: { colorClass: "node-exhausted", text: "Exhausted" },
+            KEY_FOUND: { colorClass: "node-key_found", text: "Key Found" },
+          },
+        },
+
+        init() {
+          this.buildAdjacencyList();
+          this.populateKeyLocationInput();
+          this.renderGraph();
+          this.renderLegend();
+          this.renderAdjacencyList();
+          this.resetState();
+
+          this.elements.startButton.addEventListener("click", () =>
+            this.runSimulation()
+          );
+          this.elements.resetButton.addEventListener("click", () =>
+            this.resetState()
+          );
+          this.elements.keyLocationInput.addEventListener("change", (e) => {
+            this.keyLocation = e.target.value;
+            this.resetState();
+          });
+        },
+
+        populateKeyLocationInput() {
+          this.elements.keyLocationInput.innerHTML = "";
+          // Only allow non-start nodes as key location
+          this.nodesData
+            .filter((node) => node.id !== this.startNode)
+            .forEach((node) => {
+              const option = document.createElement("option");
+              option.value = node.id;
+              option.textContent = node.text;
+              this.elements.keyLocationInput.appendChild(option);
+            });
+          // Set initial value to Pantry
+          this.elements.keyLocationInput.value = "Pantry";
+          this.keyLocation = "Pantry";
+        },
+
+        buildAdjacencyList() {
+          this.state.adjacencyList = {};
+          this.nodesData.forEach(
+            (node) => (this.state.adjacencyList[node.id] = [])
+          );
+          this.edgesData.forEach(([u, v]) => {
+            this.state.adjacencyList[u].push(v);
+            this.state.adjacencyList[v].push(u);
+          });
+        },
+
+        // FUNCTION TO RENDER THE ADJACENCY LIST
+        renderAdjacencyList(highlightNodeId = null) {
+          let html = "";
+          const sortedNodeIds = this.nodesData.map((n) => n.id).sort();
+
+          sortedNodeIds.forEach((nodeId) => {
+            const neighbors = this.state.adjacencyList[nodeId] || [];
+            const isHighlight =
+              nodeId === highlightNodeId ? "adj-highlight" : "bg-white/50";
+
+            html += `
+              <div id="adj-${nodeId}" class="flex justify-between items-center p-2 rounded-lg transition-colors duration-300 ${isHighlight}">
+                <strong class="text-stone-900">${nodeId}:</strong>
+                <span class="text-stone-700">${neighbors.join(", ")}</span>
+              </div>
+            `;
+          });
+          this.elements.adjListContainer.innerHTML = html;
+        },
+
+        // UPDATED FUNCTION TO DISPLAY THE PATH
+        displayFinalPath() {
+          if (!this.state.globalKeyFound) {
+            this.elements.finalPathOutput.textContent =
+              "Search complete: Key was not found.";
+            this.elements.finalPathOutput.className = "text-red-600 font-bold";
+            return;
+          }
+
+          // Path is built by findKey using unshift, so it is already in order (Start -> Key)
+          const pathString = this.state.finalPathNodes.join(" → ");
+          this.elements.finalPathOutput.textContent = pathString;
+          this.elements.finalPathOutput.className = "text-purple-600 font-bold";
+        },
+
+        renderGraph() {
+          this.elements.graphContainer.innerHTML = "";
+          const nodeElements = {};
+
+          this.nodesData.forEach((node) => {
+            const nodeEl = document.createElement("div");
+            nodeEl.id = `node-${node.id}`;
+            nodeEl.className =
+              "node absolute flex items-center justify-center w-24 h-12 rounded-lg border-2 -translate-x-1/2 -translate-y-1/2 font-semibold text-sm";
+            nodeEl.style.top = node.top;
+            nodeEl.style.left = node.left;
+            nodeEl.textContent = node.text;
+            this.elements.graphContainer.appendChild(nodeEl);
+            nodeElements[node.id] = nodeEl;
+          });
+
+          this.edgesData.forEach(([u, v]) => {
+            const uEl = nodeElements[u];
+            const vEl = nodeElements[v];
+            const uRect = {
+              x: parseFloat(uEl.style.left),
+              y: parseFloat(uEl.style.top),
+            };
+            const vRect = {
+              x: parseFloat(vEl.style.left),
+              y: parseFloat(vEl.style.top),
+            };
+
+            const angle =
+              (Math.atan2(vRect.y - uRect.y, vRect.x - uRect.x) * 180) /
+              Math.PI;
+            const distance = Math.sqrt(
+              Math.pow(vRect.x - uRect.x, 2) + Math.pow(vRect.y - uRect.y, 2)
+            );
+
+            const edgeEl = document.createElement("div");
+            edgeEl.className = "edge";
+            edgeEl.style.left = `${uRect.x}%`;
+            edgeEl.style.top = `${uRect.y}%`;
+            edgeEl.style.width = `${distance}%`;
+            edgeEl.style.transform = `rotate(${angle}deg)`;
+            this.elements.graphContainer.prepend(edgeEl);
+          });
+        },
+
+        renderLegend() {
+          this.elements.legendContainer.innerHTML = "";
+          for (const state in this.config.nodeStates) {
+            const info = this.config.nodeStates[state];
+            const legendItem = document.createElement("div");
+            legendItem.className = "flex items-center gap-2";
+            legendItem.innerHTML = `<div class="w-4 h-4 rounded-full border-2 ${info.colorClass}"></div><span>${info.text}</span>`;
+            this.elements.legendContainer.appendChild(legendItem);
+          }
+        },
+
+        resetState() {
+          this.state.isRunning = false;
+          this.state.globalKeyFound = false;
+          this.state.roomsSearched = new Set();
+          this.state.finalPathNodes = []; // Reset the path
+          this.nodesData.forEach((node) => {
+            this.state.nodeStatus[node.id] = "UNEXPLORED";
+            this.updateNodeStatus(node.id, "UNEXPLORED");
+          });
+          this.elements.startButton.disabled = false;
+          this.elements.resetButton.disabled = true;
+          this.elements.keyLocationInput.disabled = false;
+          this.elements.finalPathOutput.textContent =
+            "The successful path will appear here as the search completes.";
+          this.elements.finalPathOutput.className = "text-stone-500";
+          this.clearHighlights();
+          this.renderAdjacencyList(null);
+          this.logMessage(
+            `Simulation reset. Key is currently set to '${this.keyLocation}'. Click "Start Search" to begin.`,
+            "info"
+          );
+        },
+
+        updateNodeStatus(nodeId, statusKey) {
+          this.state.nodeStatus[nodeId] = statusKey;
+          const nodeEl = document.getElementById(`node-${nodeId}`);
+          if (nodeEl) {
+            Object.values(this.config.nodeStates).forEach((s) =>
+              nodeEl.classList.remove(s.colorClass)
+            );
+            nodeEl.classList.add(this.config.nodeStates[statusKey].colorClass);
+
+            // Add (Key) text to the target node
+            if (nodeId === this.keyLocation && statusKey === "KEY_FOUND") {
+              nodeEl.textContent = `${nodeEl.textContent
+                .replace(" (Key)", "")
+                .trim()} (Key)`;
+            } else if (nodeId !== this.keyLocation) {
+              nodeEl.textContent = nodeEl.textContent
+                .replace(" (Key)", "")
+                .trim();
+            }
+          }
+        },
+
+        // Placeholder functions
+        highlightCode(elementId) {},
+        clearHighlights() {},
+
+        logMessage(message, type = "action") {
+          const logEntry = document.createElement("p");
+          logEntry.textContent = message;
+          logEntry.className =
+            type === "info" ? "text-stone-500" : "font-semibold";
+          this.elements.log.prepend(logEntry);
+          if (this.elements.log.children.length > 20) {
+            this.elements.log.lastChild.remove();
+          }
+        },
+
+        pause(short = false) {
+          return new Promise((resolve) =>
+            setTimeout(
+              resolve,
+              short ? this.config.shortPauseDuration : this.config.pauseDuration
+            )
+          );
+        },
+
+        async runSimulation() {
+          this.elements.startButton.disabled = true;
+          this.elements.keyLocationInput.disabled = true;
+          this.state.isRunning = true;
+          this.elements.log.innerHTML = "";
+          this.logMessage(
+            `Starting search for the key in: '${this.keyLocation}'...`,
+            "info"
+          );
+          await this.pause();
+          await this.findKey(this.startNode);
+
+          if (!this.state.globalKeyFound) {
+            this.logMessage(`Search complete. The key was not found.`, "info");
+          } else {
+            this.logMessage(
+              `Search complete. The key has been located!`,
+              "info"
+            );
+          }
+
+          // No need to call displayFinalPath here, it's updated incrementally in findKey
+
+          this.elements.resetButton.disabled = false;
+        },
+
+        async findKey(currentRoom) {
+          // Highlight the current room in the Adjacency List
+          this.renderAdjacencyList(currentRoom);
+
+          if (this.state.globalKeyFound) {
+            // BACKTRACKING - Path Found Phase
+            await this.pause(true);
+            if (this.state.nodeStatus[currentRoom] === "SEARCHING") {
+              this.logMessage(
+                `Path Cleanup: Marking '${currentRoom}' as part of the successful path.`
+              );
+              this.updateNodeStatus(currentRoom, "PATH_FOUND");
+
+              // NEW: Add the current room to the beginning of the path array
+              this.state.finalPathNodes.unshift(currentRoom);
+              this.displayFinalPath(); // Update the path output live
+
+              await this.pause(true);
+            }
+            return;
+          }
+
+          // SEARCHING - Deepening Phase
+          this.logMessage(`Entering '${currentRoom}'. Status: SEARCHING.`);
+          this.updateNodeStatus(currentRoom, "SEARCHING");
+          await this.pause();
+
+          // Check if key is here
+          if (currentRoom === this.keyLocation) {
+            this.logMessage(`SUCCESS! Key found in '${currentRoom}'.`);
+            this.updateNodeStatus(currentRoom, "KEY_FOUND");
+            this.state.globalKeyFound = true;
+
+            // Start the path array with the found key
+            this.state.finalPathNodes.unshift(currentRoom);
+            this.displayFinalPath(); // Update the path output
+
+            return;
+          }
+
+          this.state.roomsSearched.add(currentRoom);
+          await this.pause();
+
+          const neighbors = this.state.adjacencyList[currentRoom] || [];
+          for (const nextRoom of neighbors) {
+            if (this.state.globalKeyFound) {
+              // Early exit during search loop if path found in a recursive call
+              await this.pause(true);
+              if (this.state.nodeStatus[currentRoom] === "SEARCHING") {
+                this.updateNodeStatus(currentRoom, "PATH_FOUND");
+                this.state.finalPathNodes.unshift(currentRoom);
+                this.displayFinalPath(); // Update the path output live
+              }
+              return;
+            }
+
+            if (!this.state.roomsSearched.has(nextRoom)) {
+              this.logMessage(
+                `'${currentRoom}' -> Going deeper into unsearched room '${nextRoom}'.`
+              );
+              await this.pause();
+              await this.findKey(nextRoom);
+
+              if (this.state.globalKeyFound) {
+                // If the recursive call found the key, this call must return and continue the path unwinding
+                return;
+              }
+
+              this.logMessage(
+                `Backtracking from '${nextRoom}' to '${currentRoom}'.`
+              );
+              await this.pause();
+              this.renderAdjacencyList(currentRoom); // Re-highlight current room
+            } else {
+              this.logMessage(
+                `'${currentRoom}' -> Skipping door to '${nextRoom}' (already searched).`
+              );
+              await this.pause();
+            }
+          }
+
+          if (!this.state.globalKeyFound) {
+            // Dead End - All paths from this node are exhausted.
+            this.logMessage(
+              `All paths from '${currentRoom}' are exhausted. Backtracking.`
+            );
+            this.updateNodeStatus(currentRoom, "EXHAUSTED");
+            this.renderAdjacencyList(null); // Clear highlight upon leaving the room
+            await this.pause();
+          }
+        },
+      };
+
+      document.addEventListener("DOMContentLoaded", () => App.init());
+    </script>
+  </body>
+</html>
